@@ -37,6 +37,7 @@
         </div>
         <div class="app-content">
             <div class="container-fluid">
+                <div id="requestError" class="alert alert-danger d-none" role="alert" aria-live="polite"></div>
                 <div class="card">
                     <div class="card-body table-responsive p-0">
                         <table class="table table-striped table-hover align-middle mb-0">
@@ -51,8 +52,8 @@
                                 <td th:text="${emp.salary}"></td>
                                 <td><span class="badge" th:classappend="${emp.status == 'ACTIVE'} ? 'text-bg-success' : 'text-bg-warning'" th:text="${emp.status}"></span></td>
                                 <td>
-                                    <form th:action="@{/employees/delete/{id}(id=${emp.id})}" method="post" class="d-inline">
-                                        <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Delete this employee?')"><i class="bi bi-trash"></i></button>
+                                    <form th:action="@{/employees/delete/{id}(id=${emp.id})}" method="post" class="d-inline" data-ajax-form data-confirm="Delete this employee?">
+                                        <button type="submit" class="btn btn-sm btn-danger"><i class="bi bi-trash"></i></button>
                                     </form>
                                 </td>
                             </tr>
@@ -66,7 +67,7 @@
 </div>
 <div class="modal fade" id="addEmployeeModal" tabindex="-1">
     <div class="modal-dialog modal-lg">
-        <form th:action="@{/employees}" method="post" class="modal-content">
+        <form th:action="@{/employees}" method="post" class="modal-content" data-ajax-form>
             <div class="modal-header"><h5 class="modal-title">Add New Employee</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
             <div class="modal-body row g-3">
                 <div class="col-md-4"><label class="form-label">Employee Code</label><input name="empCode" class="form-control" required placeholder="EMP-1004"></div>
@@ -85,5 +86,43 @@
 </div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/admin-lte@4.0.0-beta3/dist/js/adminlte.min.js"></script>
+<script>
+    document.addEventListener('submit', async (event) => {
+        const form = event.target.closest('form[data-ajax-form]');
+        if (!form) {
+            return;
+        }
+
+        event.preventDefault();
+        if (form.dataset.confirm && !window.confirm(form.dataset.confirm)) {
+            return;
+        }
+
+        const errorMessage = document.getElementById('requestError');
+        const submitButton = form.querySelector('button[type="submit"]');
+        const originalButtonContent = submitButton.innerHTML;
+        errorMessage.classList.add('d-none');
+        submitButton.disabled = true;
+
+        try {
+            const response = await fetch(form.action, {
+                method: form.method,
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                body: new URLSearchParams(new FormData(form))
+            });
+
+            if (!response.ok) {
+                throw new Error('The request failed. Please check the form and try again.');
+            }
+
+            window.location.assign(response.url);
+        } catch (error) {
+            errorMessage.textContent = error.message || 'The request could not be completed. Please try again.';
+            errorMessage.classList.remove('d-none');
+            submitButton.disabled = false;
+            submitButton.innerHTML = originalButtonContent;
+        }
+    });
+</script>
 </body>
 </html>
