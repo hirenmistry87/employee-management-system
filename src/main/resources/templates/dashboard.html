@@ -29,6 +29,7 @@
                 <ul class="nav sidebar-menu flex-column" role="menu">
                     <li class="nav-item"><a th:href="@{/}" class="nav-link active"><i class="nav-icon bi bi-speedometer"></i><p>Dashboard</p></a></li>
                     <li class="nav-item"><a th:href="@{/employees}" class="nav-link"><i class="nav-icon bi bi-person-badge"></i><p>Employees</p></a></li>
+                    <li class="nav-item"><a th:href="@{/departments}" class="nav-link"><i class="nav-icon bi bi-building"></i><p>Departments</p></a></li>
                 </ul>
             </nav>
         </div>
@@ -41,7 +42,7 @@
                     <div class="col-lg-3 col-6"><div class="small-box text-bg-primary"><div class="inner"><h3 th:text="${totalEmployees}">0</h3><p>Total Employees</p></div><a th:href="@{/employees}" class="small-box-footer link-light">Manage <i class="bi bi-arrow-right"></i></a></div></div>
                     <div class="col-lg-3 col-6"><div class="small-box text-bg-success"><div class="inner"><h3 th:text="${activeEmployees}">0</h3><p>Active</p></div><a th:href="@{/employees}" class="small-box-footer link-light">View <i class="bi bi-arrow-right"></i></a></div></div>
                     <div class="col-lg-3 col-6"><div class="small-box text-bg-warning"><div class="inner"><h3 th:text="${onLeaveEmployees}">0</h3><p>On Leave</p></div><a th:href="@{/employees}" class="small-box-footer link-dark">View <i class="bi bi-arrow-right"></i></a></div></div>
-                    <div class="col-lg-3 col-6"><div class="small-box text-bg-info"><div class="inner"><h3 th:text="${totalDepartments}">0</h3><p>Departments</p></div><a th:href="@{/employees}" class="small-box-footer link-light">View <i class="bi bi-arrow-right"></i></a></div></div>
+                    <div class="col-lg-3 col-6"><div class="small-box text-bg-info"><div class="inner"><h3 th:text="${totalDepartments}">0</h3><p>Departments</p></div><a th:href="@{/departments}" class="small-box-footer link-light">View <i class="bi bi-arrow-right"></i></a></div></div>
                 </div>
                 <div class="card mt-3">
                     <div class="card-header"><h3 class="card-title">Recent Employees</h3></div>
