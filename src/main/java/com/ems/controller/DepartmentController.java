@@ -4,10 +4,16 @@ import com.ems.model.Department;
 import com.ems.repository.DepartmentRepository;
 import com.ems.repository.EmployeeRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 @Controller
 @RequestMapping("/departments")
@@ -17,10 +23,45 @@ public class DepartmentController {
     private final EmployeeRepository employeeRepo;
 
     @GetMapping
-    public String listDepartments(Model model) {
+    public String listDepartments(@RequestParam(required = false) String q, Model model) {
+        String cleanQ = (q == null || q.isBlank()) ? null : q.trim();
         model.addAttribute("activePage", "departments");
-        model.addAttribute("departments", deptRepo.findAll());
+        model.addAttribute("departments", deptRepo.searchDepartments(cleanQ));
+        model.addAttribute("q", cleanQ);
         return "departments";
+    }
+
+    @GetMapping("/export")
+    public ResponseEntity<byte[]> exportDepartmentsCsv(@RequestParam(required = false) String q) {
+        String cleanQ = (q == null || q.isBlank()) ? null : q.trim();
+        List<Department> departments = deptRepo.searchDepartments(cleanQ);
+
+        StringBuilder csv = new StringBuilder();
+        csv.append("ID,Code,Department Name,Employee Count\n");
+        for (Department d : departments) {
+            long empCount = employeeRepo.countByDepartmentId(d.getId());
+            csv.append(d.getId() != null ? d.getId() : "").append(',')
+                    .append(csvEscape(d.getCode())).append(',')
+                    .append(csvEscape(d.getName())).append(',')
+                    .append(empCount)
+                    .append('\n');
+        }
+
+        byte[] bytes = csv.toString().getBytes(StandardCharsets.UTF_8);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"departments.csv\"")
+                .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
+                .body(bytes);
+    }
+
+    private String csvEscape(String value) {
+        if (value == null)
+            return "";
+        String escaped = value.replace("\"", "\"\"");
+        if (escaped.contains(",") || escaped.contains("\"") || escaped.contains("\n")) {
+            return "\"" + escaped + "\"";
+        }
+        return escaped;
     }
 
     @PostMapping

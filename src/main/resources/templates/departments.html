@@ -64,16 +64,24 @@
       <main class="app-main">
         <div class="app-content-header">
           <div
-            class="container-fluid d-flex justify-content-between align-items-center"
+            class="container-fluid d-flex flex-wrap justify-content-between align-items-center gap-2"
           >
             <h3 class="mb-0">Departments</h3>
-            <button
-              class="btn btn-primary"
-              data-bs-toggle="modal"
-              data-bs-target="#addDeptModal"
-            >
-              <i class="bi bi-plus-lg"></i> Add Department
-            </button>
+            <div class="d-flex gap-2">
+              <a
+                th:href="@{/departments/export(q=${q})}"
+                class="btn btn-success"
+              >
+                <i class="bi bi-file-earmark-spreadsheet"></i> Export CSV
+              </a>
+              <button
+                class="btn btn-primary"
+                data-bs-toggle="modal"
+                data-bs-target="#addDeptModal"
+              >
+                <i class="bi bi-plus-lg"></i> Add Department
+              </button>
+            </div>
           </div>
         </div>
         <div class="app-content">
@@ -103,6 +111,41 @@
               ></button>
             </div>
 
+            <!-- Search & Filter Bar -->
+            <div class="card mb-3">
+              <div class="card-body">
+                <form
+                  th:action="@{/departments}"
+                  method="get"
+                  class="row g-2 align-items-end"
+                >
+                  <div class="col-md-8">
+                    <label class="form-label mb-1">Search</label>
+                    <input
+                      type="text"
+                      name="q"
+                      th:value="${q}"
+                      class="form-control"
+                      placeholder="Department code or name..."
+                    />
+                  </div>
+                  <div class="col-md-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary w-100">
+                      <i class="bi bi-search"></i> Filter
+                    </button>
+                    <a
+                      th:href="@{/departments}"
+                      class="btn btn-outline-secondary"
+                      title="Reset Filter"
+                    >
+                      <i class="bi bi-arrow-counterclockwise"></i>
+                    </a>
+                  </div>
+                </form>
+              </div>
+            </div>
+
+            <!-- Departments Table -->
             <div class="card">
               <div class="card-body table-responsive p-0">
                 <table
@@ -117,6 +160,11 @@
                     </tr>
                   </thead>
                   <tbody>
+                    <tr th:if="${#lists.isEmpty(departments)}">
+                      <td colspan="4" class="text-center text-muted py-4">
+                        No departments match your search.
+                      </td>
+                    </tr>
                     <tr th:each="dept : ${departments}">
                       <td th:text="${dept.id}"></td>
                       <td>

@@ -64,16 +64,24 @@
       <main class="app-main">
         <div class="app-content-header">
           <div
-            class="container-fluid d-flex justify-content-between align-items-center"
+            class="container-fluid d-flex flex-wrap justify-content-between align-items-center gap-2"
           >
             <h3 class="mb-0">Employees</h3>
-            <button
-              class="btn btn-primary"
-              data-bs-toggle="modal"
-              data-bs-target="#addEmployeeModal"
-            >
-              <i class="bi bi-plus-lg"></i> Add Employee
-            </button>
+            <div class="d-flex gap-2">
+              <a
+                th:href="@{/employees/export(q=${q}, departmentId=${selectedDepartmentId}, status=${selectedStatus})}"
+                class="btn btn-success"
+              >
+                <i class="bi bi-file-earmark-spreadsheet"></i> Export CSV
+              </a>
+              <button
+                class="btn btn-primary"
+                data-bs-toggle="modal"
+                data-bs-target="#addEmployeeModal"
+              >
+                <i class="bi bi-plus-lg"></i> Add Employee
+              </button>
+            </div>
           </div>
         </div>
         <div class="app-content">
@@ -91,6 +99,77 @@
               ></button>
             </div>
 
+            <!-- Search & Filter Bar -->
+            <div class="card mb-3">
+              <div class="card-body">
+                <form
+                  th:action="@{/employees}"
+                  method="get"
+                  class="row g-2 align-items-end"
+                >
+                  <div class="col-md-4">
+                    <label class="form-label mb-1">Search</label>
+                    <input
+                      type="text"
+                      name="q"
+                      th:value="${q}"
+                      class="form-control"
+                      placeholder="Code, name, email, or job title..."
+                    />
+                  </div>
+                  <div class="col-md-3">
+                    <label class="form-label mb-1">Department</label>
+                    <select name="departmentId" class="form-select">
+                      <option value="">All Departments</option>
+                      <option
+                        th:each="dept : ${departments}"
+                        th:value="${dept.id}"
+                        th:text="${dept.name}"
+                        th:selected="${dept.id == selectedDepartmentId}"
+                      ></option>
+                    </select>
+                  </div>
+                  <div class="col-md-3">
+                    <label class="form-label mb-1">Status</label>
+                    <select name="status" class="form-select">
+                      <option value="">All Statuses</option>
+                      <option
+                        value="ACTIVE"
+                        th:selected="${selectedStatus == 'ACTIVE'}"
+                      >
+                        ACTIVE
+                      </option>
+                      <option
+                        value="ON_LEAVE"
+                        th:selected="${selectedStatus == 'ON_LEAVE'}"
+                      >
+                        ON_LEAVE
+                      </option>
+                      <option
+                        value="INACTIVE"
+                        th:selected="${selectedStatus == 'INACTIVE'}"
+                      >
+                        INACTIVE
+                      </option>
+                    </select>
+                  </div>
+                  <div class="col-md-2 d-flex gap-1">
+                    <button type="submit" class="btn btn-primary w-100">
+                      <i class="bi bi-search"></i> Filter
+                    </button>
+                    <a
+                      th:href="@{/employees}"
+                      class="btn btn-outline-secondary"
+                      title="Reset Filters"
+                    >
+                      <i class="bi bi-arrow-counterclockwise"></i>
+                    </a>
+                  </div>
+                </form>
+              </div>
+            </div>
+
+            <!-- Employees Table -->
             <div class="card">
               <div class="card-body table-responsive p-0">
                 <table
@@ -109,6 +188,11 @@
                     </tr>
                   </thead>
                   <tbody>
+                    <tr th:if="${#lists.isEmpty(employees)}">
+                      <td colspan="8" class="text-center text-muted py-4">
+                        No employees match your filters.
+                      </td>
+                    </tr>
                     <tr th:each="emp : ${employees}">
                       <td th:text="${emp.empCode}"></td>
                       <td th:text="${emp.firstName + ' ' + emp.lastName}"></td>
@@ -119,7 +203,7 @@
                       <td>
                         <span
                           class="badge"
-                          th:classappend="${emp.status == 'ACTIVE'} ? 'text-bg-success' : 'text-bg-warning'"
+                          th:classappend="${emp.status == 'ACTIVE'} ? 'text-bg-success' : (${emp.status == 'ON_LEAVE'} ? 'text-bg-warning' : 'text-bg-secondary')"
                           th:text="${emp.status}"
                         ></span>
                       </td>

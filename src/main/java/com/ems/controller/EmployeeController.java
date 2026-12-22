@@ -4,10 +4,16 @@ import com.ems.model.Employee;
 import com.ems.repository.DepartmentRepository;
 import com.ems.repository.EmployeeRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 @Controller
 @RequiredArgsConstructor
@@ -27,12 +33,64 @@ public class EmployeeController {
     }
 
     @GetMapping("/employees")
-    public String listEmployees(Model model) {
+    public String listEmployees(@RequestParam(required = false) String q,
+            @RequestParam(required = false) Long departmentId,
+            @RequestParam(required = false) String status,
+            Model model) {
+        String cleanQ = (q == null || q.isBlank()) ? null : q.trim();
+        String cleanStatus = (status == null || status.isBlank()) ? null : status.trim();
+
+        List<Employee> employees = employeeRepo.searchEmployees(cleanQ, departmentId, cleanStatus);
+
         model.addAttribute("activePage", "employees");
-        model.addAttribute("employees", employeeRepo.findAll());
+        model.addAttribute("employees", employees);
         model.addAttribute("departments", deptRepo.findAll());
         model.addAttribute("employee", new Employee());
+        model.addAttribute("q", cleanQ);
+        model.addAttribute("selectedDepartmentId", departmentId);
+        model.addAttribute("selectedStatus", cleanStatus);
         return "employees";
+    }
+
+    @GetMapping("/employees/export")
+    public ResponseEntity<byte[]> exportEmployeesCsv(@RequestParam(required = false) String q,
+            @RequestParam(required = false) Long departmentId,
+            @RequestParam(required = false) String status) {
+        String cleanQ = (q == null || q.isBlank()) ? null : q.trim();
+        String cleanStatus = (status == null || status.isBlank()) ? null : status.trim();
+        List<Employee> employees = employeeRepo.searchEmployees(cleanQ, departmentId, cleanStatus);
+
+        StringBuilder csv = new StringBuilder();
+        csv.append("Employee Code,First Name,Last Name,Email,Phone,Department,Job Title,Salary,Status,Hire Date\n");
+        for (Employee e : employees) {
+            csv.append(csvEscape(e.getEmpCode())).append(',')
+                    .append(csvEscape(e.getFirstName())).append(',')
+                    .append(csvEscape(e.getLastName())).append(',')
+                    .append(csvEscape(e.getEmail())).append(',')
+                    .append(csvEscape(e.getPhone())).append(',')
+                    .append(csvEscape(e.getDepartment() != null ? e.getDepartment().getName() : "")).append(',')
+                    .append(csvEscape(e.getJobTitle())).append(',')
+                    .append(e.getSalary() != null ? e.getSalary() : "").append(',')
+                    .append(csvEscape(e.getStatus())).append(',')
+                    .append(e.getHireDate() != null ? e.getHireDate() : "")
+                    .append('\n');
+        }
+
+        byte[] bytes = csv.toString().getBytes(StandardCharsets.UTF_8);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"employees.csv\"")
+                .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
+                .body(bytes);
+    }
+
+    private String csvEscape(String value) {
+        if (value == null)
+            return "";
+        String escaped = value.replace("\"", "\"\"");
+        if (escaped.contains(",") || escaped.contains("\"") || escaped.contains("\n")) {
+            return "\"" + escaped + "\"";
+        }
+        return escaped;
     }
 
     @PostMapping("/employees")
