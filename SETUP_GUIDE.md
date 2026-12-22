@@ -1,6 +1,6 @@
 ﻿# Employee Management System (EMS)” Setup Guide
 
-Stack: **Java 27** | **Spring Boot 4.2.0** | **Lombok 1.18.48** | **Oracle Free AI DB (Local)** | **Flyway** | **AdminLTE 4**
+Stack: **Java 21** | **Spring Boot 4.2.0** | **Lombok 1.18.48** | **Oracle Free AI DB (Local)** | **Flyway** | **AdminLTE 4**
 
 ## 1. Install Apache Maven (PowerShell)
 ```powershell
