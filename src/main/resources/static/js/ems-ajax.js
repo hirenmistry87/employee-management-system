@@ -1,0 +1,171 @@
+(() => {
+    const MAIN_SELECTOR = '#ajax-main';
+    const SCRIPTS_SELECTOR = '#ajax-scripts';
+
+    function getCsrfHeaders() {
+        const token = document.querySelector('meta[name="_csrf"]')?.content;
+        const header = document.querySelector('meta[name="_csrf_header"]')?.content;
+        return (token && header) ? { [header]: token } : {};
+    }
+
+    function showToast(message, isError = false) {
+        const toastEl = document.getElementById('emsToast');
+        const bodyEl = document.getElementById('emsToastBody');
+        if (!toastEl || !bodyEl) return;
+        toastEl.className = `toast align-items-center border-0 ${isError ? 'text-bg-danger' : 'text-bg-success'}`;
+        bodyEl.textContent = message;
+        bootstrap.Toast.getOrCreateInstance(toastEl, { delay: 3000 }).show();
+    }
+
+    function closeAllModals() {
+        document.querySelectorAll('.modal.show').forEach(modalEl => {
+            bootstrap.Modal.getInstance(modalEl)?.hide();
+        });
+        document.querySelectorAll('.modal-backdrop').forEach(el => el.remove());
+        document.body.classList.remove('modal-open');
+        document.body.style.removeProperty('overflow');
+        document.body.style.removeProperty('padding-right');
+    }
+
+    function updateActiveSidebar(urlPath) {
+        document.querySelectorAll('.sidebar-menu a.nav-link').forEach(link => {
+            const href = new URL(link.href, window.location.origin).pathname;
+            link.classList.toggle('active', href === urlPath);
+        });
+    }
+
+    function swapContentFromHtml(html, targetUrl, pushState = true) {
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const newMain = doc.querySelector(MAIN_SELECTOR);
+        const currentMain = document.querySelector(MAIN_SELECTOR);
+
+        if (!newMain || !currentMain) {
+            window.location.href = targetUrl;
+            return;
+        }
+
+        // Update page title & CSRF token
+        if (doc.title) document.title = doc.title;
+        const newToken = doc.querySelector('meta[name="_csrf"]')?.content;
+        if (newToken) document.querySelector('meta[name="_csrf"]')?.setAttribute('content', newToken);
+
+        // Update header title text
+        const newHeaderTitle = doc.querySelector('.app-header .navbar-text');
+        const curHeaderTitle = document.querySelector('.app-header .navbar-text');
+        if (newHeaderTitle && curHeaderTitle) curHeaderTitle.textContent = newHeaderTitle.textContent;
+
+        // Swap main content
+        currentMain.innerHTML = newMain.innerHTML;
+
+        // Re-run page-specific scripts (for edit modals, etc.)
+        const newScripts = doc.querySelector(SCRIPTS_SELECTOR);
+        const curScripts = document.querySelector(SCRIPTS_SELECTOR);
+        if (newScripts && curScripts) {
+            curScripts.innerHTML = '';
+            newScripts.querySelectorAll('script').forEach(oldScript => {
+                const s = document.createElement('script');
+                if (oldScript.src) s.src = oldScript.src;
+                else s.textContent = oldScript.textContent;
+                curScripts.appendChild(s);
+            });
+        }
+
+        // Show flash success/error as toast if present
+        const successAlert = currentMain.querySelector('.alert-success span');
+        const errorAlert = currentMain.querySelector('.alert-danger span');
+        if (successAlert) showToast(successAlert.textContent.trim(), false);
+        if (errorAlert) showToast(errorAlert.textContent.trim(), true);
+
+        const parsedUrl = new URL(targetUrl, window.location.origin);
+        updateActiveSidebar(parsedUrl.pathname);
+
+        if (pushState) {
+            window.history.pushState({ url: parsedUrl.href }, '', parsedUrl.href);
+        }
+    }
+
+    async function ajaxNavigate(url, pushState = true) {
+        try {
+            const res = await fetch(url, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            // If session expired & redirected to /login, do a normal redirect
+            if (res.redirected && new URL(res.url).pathname === '/login') {
+                window.location.href = res.url;
+                return;
+            }
+            const html = await res.text();
+            swapContentFromHtml(html, res.url || url, pushState);
+        } catch (err) {
+            console.error('AJAX navigation failed:', err);
+            showToast('Network error. Please try again.', true);
+        }
+    }
+
+    // Intercept sidebar & internal links (skip CSV exports, logout, and modal/anchor toggles)
+    document.addEventListener('click', e => {
+        const link = e.target.closest('a[href]');
+        if (!link) return;
+        const href = link.getAttribute('href');
+        if (!href || href.startsWith('#') || href.startsWith('javascript:')) return;
+        if (link.hasAttribute('data-lte-toggle') || link.hasAttribute('data-bs-toggle')) return;
+        if (link.target === '_blank' || link.hasAttribute('download')) return;
+
+        const url = new URL(link.href, window.location.origin);
+        if (url.origin !== window.location.origin) return;
+        if (url.pathname.endsWith('/export') || url.pathname === '/login') return;
+
+        e.preventDefault();
+        ajaxNavigate(url.href, true);
+    });
+
+    // Intercept GET filter forms & POST Add/Edit/Delete forms (skip /logout and /login)
+    document.addEventListener('submit', async e => {
+        const form = e.target;
+        if (!(form instanceof HTMLFormElement)) return;
+
+        const actionUrl = new URL(form.action || window.location.href, window.location.origin);
+        if (actionUrl.pathname === '/logout' || actionUrl.pathname === '/login') return;
+
+        e.preventDefault();
+        const method = (form.method || 'GET').toUpperCase();
+
+        try {
+            let res;
+            if (method === 'GET') {
+                const params = new URLSearchParams(new FormData(form));
+                actionUrl.search = params.toString();
+                res = await fetch(actionUrl.href, {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                });
+            } else {
+                const formData = new FormData(form);
+                res = await fetch(actionUrl.href, {
+                    method: 'POST',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        ...getCsrfHeaders()
+                    },
+                    body: formData
+                });
+            }
+
+            if (res.redirected && new URL(res.url).pathname === '/login') {
+                window.location.href = res.url;
+                return;
+            }
+
+            closeAllModals();
+            const html = await res.text();
+            swapContentFromHtml(html, res.url || actionUrl.href, method === 'GET');
+        } catch (err) {
+            console.error('AJAX form submit failed:', err);
+            showToast('Action failed. Please try again.', true);
+        }
+    });
+
+    // Support browser Back / Forward buttons
+    window.addEventListener('popstate', e => {
+        ajaxNavigate(e.state?.url || window.location.href, false);
+    });
+})();
