@@ -6,15 +6,63 @@
       th:if="${pageData.totalElements > 0}"
       class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2 py-2"
     >
-      <small class="text-muted">
-        Showing
-        <strong th:text="${pageData.number * pageData.size + 1}">1</strong
-        >–<strong
-          th:text="${pageData.number * pageData.size + pageData.numberOfElements}"
-          >10</strong
+      <div class="d-flex flex-wrap align-items-center gap-3">
+        <small class="text-muted">
+          Showing
+          <strong th:text="${pageData.number * pageData.size + 1}">1</strong
+          >–<strong
+            th:text="${pageData.number * pageData.size + pageData.numberOfElements}"
+            >10</strong
+          >
+          of <strong th:text="${pageData.totalElements}">0</strong> records
+        </small>
+
+        <!-- Rows per page selector -->
+        <form
+          th:action="@{${baseUrl}}"
+          method="get"
+          class="d-flex align-items-center gap-2 mb-0"
         >
-        of <strong th:text="${pageData.totalElements}">0</strong> records
-      </small>
+          <input type="hidden" name="page" value="0" />
+          <input type="hidden" name="q" th:if="${q != null}" th:value="${q}" />
+          <input
+            type="hidden"
+            name="departmentId"
+            th:if="${selectedDepartmentId != null}"
+            th:value="${selectedDepartmentId}"
+          />
+          <input
+            type="hidden"
+            name="status"
+            th:if="${selectedStatus != null}"
+            th:value="${selectedStatus}"
+          />
+          <input
+            type="hidden"
+            name="role"
+            th:if="${selectedRole != null}"
+            th:value="${selectedRole}"
+          />
+
+          <label for="pageSizeSelect" class="small text-muted mb-0 text-nowrap"
+            >Rows per page:</label
+          >
+          <select
+            id="pageSizeSelect"
+            name="size"
+            class="form-select form-select-sm"
+            style="width: auto"
+            onchange="this.form.requestSubmit()"
+          >
+            <option value="1" th:selected="${pageData.size == 1}">1</option>
+            <option value="3" th:selected="${pageData.size == 3}">3</option>
+            <option value="5" th:selected="${pageData.size == 5}">5</option>
+            <option value="10" th:selected="${pageData.size == 10}">10</option>
+            <option value="25" th:selected="${pageData.size == 25}">25</option>
+            <option value="50" th:selected="${pageData.size == 50}">50</option>
+          </select>
+        </form>
+      </div>
 
       <nav aria-label="Page navigation" th:if="${pageData.totalPages > 1}">
         <ul class="pagination pagination-sm mb-0">
