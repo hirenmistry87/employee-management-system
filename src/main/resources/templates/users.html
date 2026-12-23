@@ -49,6 +49,7 @@
 
         <!-- Search & Role Filter -->
         <div class="card mb-3">
+          <input type="hidden" name="page" value="0" />
           <div class="card-body">
             <form
               th:action="@{/users}"
@@ -109,8 +110,9 @@
               </thead>
               <tbody>
                 <tr th:if="${#lists.isEmpty(users)}">
-                  <td colspan="6" class="text-center text-muted py-4">
-                    No users match your filters.
+                  <td colspan="6" class="text-center text-muted py-5">
+                    <i class="bi bi-inbox fs-3 d-block mb-2"></i>
+                    No users found matching your current filters.
                   </td>
                 </tr>
                 <tr th:each="u : ${users}">
@@ -164,6 +166,9 @@
               </tbody>
             </table>
           </div>
+          <div
+            th:replace="~{fragments/pagination :: pagination(${userPage}, '/users')}"
+          ></div>
         </div>
       </div>
     </div>

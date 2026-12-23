@@ -61,6 +61,7 @@
               method="get"
               class="row g-2 align-items-end"
             >
+              <input type="hidden" name="page" value="0" />
               <div class="col-md-8">
                 <label class="form-label mb-1">Search</label>
                 <input
@@ -101,8 +102,9 @@
               </thead>
               <tbody>
                 <tr th:if="${#lists.isEmpty(departments)}">
-                  <td colspan="4" class="text-center text-muted py-4">
-                    No departments match your search.
+                  <td colspan="4" class="text-center text-muted py-5">
+                    <i class="bi bi-inbox fs-3 d-block mb-2"></i>
+                    No departments found matching your search.
                   </td>
                 </tr>
                 <tr th:each="dept : ${departments}">
@@ -147,6 +149,9 @@
               </tbody>
             </table>
           </div>
+          <div
+            th:replace="~{fragments/pagination :: pagination(${deptPage}, '/departments')}"
+          ></div>
         </div>
       </div>
     </div>

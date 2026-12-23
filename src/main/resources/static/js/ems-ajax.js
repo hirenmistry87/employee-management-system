@@ -9,12 +9,43 @@
     }
 
     function showToast(message, isError = false) {
-        const toastEl = document.getElementById('emsToast');
-        const bodyEl = document.getElementById('emsToastBody');
-        if (!toastEl || !bodyEl) return;
-        toastEl.className = `toast align-items-center border-0 ${isError ? 'text-bg-danger' : 'text-bg-success'}`;
-        bodyEl.textContent = message;
-        bootstrap.Toast.getOrCreateInstance(toastEl, { delay: 3000 }).show();
+        const container = document.getElementById('emsToastContainer');
+        if (!container || !message) return;
+
+        const toastEl = document.createElement('div');
+        toastEl.className = `toast align-items-center border-0 shadow ${isError ? 'text-bg-danger' : 'text-bg-success'}`;
+        toastEl.setAttribute('role', 'alert');
+        toastEl.setAttribute('aria-live', 'assertive');
+        toastEl.setAttribute('aria-atomic', 'true');
+
+        const iconClass = isError ? 'bi-exclamation-triangle-fill' : 'bi-check-circle-fill';
+        toastEl.innerHTML = `
+            <div class="d-flex">
+                <div class="toast-body d-flex align-items-center gap-2">
+                    <i class="bi ${iconClass}"></i>
+                    <span></span>
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+        `;
+        toastEl.querySelector('span').textContent = message;
+        container.appendChild(toastEl);
+
+        const toast = bootstrap.Toast.getOrCreateInstance(toastEl, { delay: 3500 });
+        toastEl.addEventListener('hidden.bs.toast', () => toastEl.remove());
+        toast.show();
+    }
+
+    function extractAndShowFlashToasts(rootEl) {
+        rootEl.querySelectorAll('.alert-success, .alert-danger').forEach(alertEl => {
+            const text = alertEl.querySelector('span')?.textContent?.trim() || alertEl.textContent.trim();
+            const isError = alertEl.classList.contains('alert-danger');
+            if (text) {
+                showToast(text, isError);
+            }
+            // Hide inline alert so message appears strictly as a toast
+            alertEl.remove();
+        });
     }
 
     function closeAllModals() {
@@ -44,20 +75,20 @@
             return;
         }
 
-        // Update page title & CSRF token
         if (doc.title) document.title = doc.title;
         const newToken = doc.querySelector('meta[name="_csrf"]')?.content;
         if (newToken) document.querySelector('meta[name="_csrf"]')?.setAttribute('content', newToken);
 
-        // Update header title text
         const newHeaderTitle = doc.querySelector('.app-header .navbar-text');
         const curHeaderTitle = document.querySelector('.app-header .navbar-text');
         if (newHeaderTitle && curHeaderTitle) curHeaderTitle.textContent = newHeaderTitle.textContent;
 
-        // Swap main content
         currentMain.innerHTML = newMain.innerHTML;
 
-        // Re-run page-specific scripts (for edit modals, etc.)
+        // Convert flash alerts from Employees, Departments, or Users into toasts
+        extractAndShowFlashToasts(currentMain);
+
+        // Re-run page-specific modal scripts
         const newScripts = doc.querySelector(SCRIPTS_SELECTOR);
         const curScripts = document.querySelector(SCRIPTS_SELECTOR);
         if (newScripts && curScripts) {
@@ -69,12 +100,6 @@
                 curScripts.appendChild(s);
             });
         }
-
-        // Show flash success/error as toast if present
-        const successAlert = currentMain.querySelector('.alert-success span');
-        const errorAlert = currentMain.querySelector('.alert-danger span');
-        if (successAlert) showToast(successAlert.textContent.trim(), false);
-        if (errorAlert) showToast(errorAlert.textContent.trim(), true);
 
         const parsedUrl = new URL(targetUrl, window.location.origin);
         updateActiveSidebar(parsedUrl.pathname);
@@ -89,7 +114,6 @@
             const res = await fetch(url, {
                 headers: { 'X-Requested-With': 'XMLHttpRequest' }
             });
-            // If session expired & redirected to /login, do a normal redirect
             if (res.redirected && new URL(res.url).pathname === '/login') {
                 window.location.href = res.url;
                 return;
@@ -102,7 +126,7 @@
         }
     }
 
-    // Intercept sidebar & internal links (skip CSV exports, logout, and modal/anchor toggles)
+    // Intercept sidebar & internal links
     document.addEventListener('click', e => {
         const link = e.target.closest('a[href]');
         if (!link) return;
@@ -119,7 +143,7 @@
         ajaxNavigate(url.href, true);
     });
 
-    // Intercept GET filter forms & POST Add/Edit/Delete forms (skip /logout and /login)
+    // Intercept GET filter forms & POST Add/Edit/Delete forms
     document.addEventListener('submit', async e => {
         const form = e.target;
         if (!(form instanceof HTMLFormElement)) return;
@@ -161,6 +185,14 @@
         } catch (err) {
             console.error('AJAX form submit failed:', err);
             showToast('Action failed. Please try again.', true);
+        }
+    });
+
+    // Handle any flash messages present on initial page load
+    document.addEventListener('DOMContentLoaded', () => {
+        const currentMain = document.querySelector(MAIN_SELECTOR);
+        if (currentMain) {
+            extractAndShowFlashToasts(currentMain);
         }
     });
 

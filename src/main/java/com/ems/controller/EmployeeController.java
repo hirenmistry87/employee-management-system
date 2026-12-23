@@ -11,6 +11,9 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -36,14 +39,21 @@ public class EmployeeController {
     public String listEmployees(@RequestParam(required = false) String q,
             @RequestParam(required = false) Long departmentId,
             @RequestParam(required = false) String status,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
             Model model) {
         String cleanQ = (q == null || q.isBlank()) ? null : q.trim();
         String cleanStatus = (status == null || status.isBlank()) ? null : status.trim();
 
-        List<Employee> employees = employeeRepo.searchEmployees(cleanQ, departmentId, cleanStatus);
+        int safePage = Math.max(page, 0);
+        int safeSize = (size <= 0 || size > 100) ? 10 : size;
+        Pageable pageable = PageRequest.of(safePage, safeSize);
+
+        Page<Employee> employeePage = employeeRepo.searchEmployeesPaged(cleanQ, departmentId, cleanStatus, pageable);
 
         model.addAttribute("activePage", "employees");
-        model.addAttribute("employees", employees);
+        model.addAttribute("employeePage", employeePage);
+        model.addAttribute("employees", employeePage.getContent());
         model.addAttribute("departments", deptRepo.findAll());
         model.addAttribute("employee", new Employee());
         model.addAttribute("q", cleanQ);

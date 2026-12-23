@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <body>
+    <div
+      th:fragment="pagination(pageData, baseUrl)"
+      th:if="${pageData.totalElements > 0}"
+      class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2 py-2"
+    >
+      <small class="text-muted">
+        Showing
+        <strong th:text="${pageData.number * pageData.size + 1}">1</strong
+        >–<strong
+          th:text="${pageData.number * pageData.size + pageData.numberOfElements}"
+          >10</strong
+        >
+        of <strong th:text="${pageData.totalElements}">0</strong> records
+      </small>
+
+      <nav aria-label="Page navigation" th:if="${pageData.totalPages > 1}">
+        <ul class="pagination pagination-sm mb-0">
+          <!-- Previous -->
+          <li class="page-item" th:classappend="${pageData.first} ? 'disabled'">
+            <a
+              class="page-link"
+              th:href="@{${baseUrl}(q=${q}, departmentId=${selectedDepartmentId}, status=${selectedStatus}, role=${selectedRole}, page=${pageData.number - 1}, size=${pageData.size})}"
+            >
+              &laquo; Prev
+            </a>
+          </li>
+
+          <!-- Page Numbers -->
+          <li
+            class="page-item"
+            th:each="i : ${#numbers.sequence(0, pageData.totalPages - 1)}"
+            th:classappend="${i == pageData.number} ? 'active'"
+          >
+            <a
+              class="page-link"
+              th:text="${i + 1}"
+              th:href="@{${baseUrl}(q=${q}, departmentId=${selectedDepartmentId}, status=${selectedStatus}, role=${selectedRole}, page=${i}, size=${pageData.size})}"
+            >
+            </a>
+          </li>
+
+          <!-- Next -->
+          <li class="page-item" th:classappend="${pageData.last} ? 'disabled'">
+            <a
+              class="page-link"
+              th:href="@{${baseUrl}(q=${q}, departmentId=${selectedDepartmentId}, status=${selectedStatus}, role=${selectedRole}, page=${pageData.number + 1}, size=${pageData.size})}"
+            >
+              Next &raquo;
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  </body>
+</html>

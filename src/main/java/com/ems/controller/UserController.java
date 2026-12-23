@@ -10,6 +10,9 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 @Controller
 @RequestMapping("/users")
@@ -22,10 +25,20 @@ public class UserController {
     @GetMapping
     public String listUsers(@RequestParam(required = false) String q,
             @RequestParam(required = false) Role role,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
             Model model) {
         String cleanQ = (q == null || q.isBlank()) ? null : q.trim();
+
+        int safePage = Math.max(page, 0);
+        int safeSize = (size <= 0 || size > 100) ? 10 : size;
+        Pageable pageable = PageRequest.of(safePage, safeSize);
+
+        Page<AppUser> userPage = userRepo.searchUsersPaged(cleanQ, role, pageable);
+
         model.addAttribute("activePage", "users");
-        model.addAttribute("users", userRepo.searchUsers(cleanQ, role));
+        model.addAttribute("userPage", userPage);
+        model.addAttribute("users", userPage.getContent());
         model.addAttribute("roles", Role.values());
         model.addAttribute("q", cleanQ);
         model.addAttribute("selectedRole", role);

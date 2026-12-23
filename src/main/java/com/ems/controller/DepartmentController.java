@@ -11,6 +11,9 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -23,10 +26,21 @@ public class DepartmentController {
     private final EmployeeRepository employeeRepo;
 
     @GetMapping
-    public String listDepartments(@RequestParam(required = false) String q, Model model) {
+    public String listDepartments(@RequestParam(required = false) String q,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            Model model) {
         String cleanQ = (q == null || q.isBlank()) ? null : q.trim();
+
+        int safePage = Math.max(page, 0);
+        int safeSize = (size <= 0 || size > 100) ? 10 : size;
+        Pageable pageable = PageRequest.of(safePage, safeSize);
+
+        Page<Department> deptPage = deptRepo.searchDepartmentsPaged(cleanQ, pageable);
+
         model.addAttribute("activePage", "departments");
-        model.addAttribute("departments", deptRepo.searchDepartments(cleanQ));
+        model.addAttribute("deptPage", deptPage);
+        model.addAttribute("departments", deptPage.getContent());
         model.addAttribute("q", cleanQ);
         return "departments";
     }
