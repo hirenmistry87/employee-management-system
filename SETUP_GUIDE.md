@@ -1,6 +1,8 @@
 ﻿# Employee Management System (EMS)” Setup Guide
 
-Stack: **Java 21** | **Spring Boot 4.2.0** | **Lombok 1.18.48** | **Oracle Free AI DB (Local)** | **Flyway** | **AdminLTE 4**
+Application version: **1.1.0**
+
+Stack: **Java 21** | **Spring Boot 4.2.1** | **Lombok 1.18.48** | **Oracle Free AI DB (Local)** | **Flyway** | **Spring Security** | **AdminLTE 4**
 
 ## 1. Install Apache Maven (PowerShell)
 ```powershell
@@ -34,4 +36,4 @@ EXIT;
 code .
 mvn clean spring-boot:run
 ```
-Open **http://localhost:8080** in your browser.
+Open **http://localhost:8080** in your browser and sign in with the initial administrator credentials. Defaults are `admin` / `admin123`; set `ADMIN_USERNAME` and `ADMIN_PASSWORD` in `.env` before first startup to use different credentials. Replace the defaults for any environment beyond a local demo.
