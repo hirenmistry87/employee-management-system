@@ -1,9 +1,10 @@
 package com.ems.controller;
 
 import com.ems.model.Employee;
-import com.ems.repository.DepartmentRepository;
-import com.ems.repository.EmployeeRepository;
+import com.ems.service.DepartmentService;
+import com.ems.service.EmployeeService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -11,9 +12,6 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -21,17 +19,18 @@ import java.util.List;
 @Controller
 @RequiredArgsConstructor
 public class EmployeeController {
-    private final EmployeeRepository employeeRepo;
-    private final DepartmentRepository deptRepo;
+
+    private final EmployeeService employeeService;
+    private final DepartmentService departmentService;
 
     @GetMapping("/")
     public String dashboard(Model model) {
         model.addAttribute("activePage", "dashboard");
-        model.addAttribute("totalEmployees", employeeRepo.count());
-        model.addAttribute("activeEmployees", employeeRepo.countByStatus("ACTIVE"));
-        model.addAttribute("onLeaveEmployees", employeeRepo.countByStatus("ON_LEAVE"));
-        model.addAttribute("totalDepartments", deptRepo.count());
-        model.addAttribute("recentEmployees", employeeRepo.findAll());
+        model.addAttribute("totalEmployees", employeeService.countAll());
+        model.addAttribute("activeEmployees", employeeService.countByStatus("ACTIVE"));
+        model.addAttribute("onLeaveEmployees", employeeService.countByStatus("ON_LEAVE"));
+        model.addAttribute("totalDepartments", departmentService.countAll());
+        model.addAttribute("recentEmployees", employeeService.findAll());
         return "dashboard";
     }
 
@@ -42,23 +41,16 @@ public class EmployeeController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
             Model model) {
-        String cleanQ = (q == null || q.isBlank()) ? null : q.trim();
-        String cleanStatus = (status == null || status.isBlank()) ? null : status.trim();
-
-        int safePage = Math.max(page, 0);
-        int safeSize = (size <= 0 || size > 100) ? 10 : size;
-        Pageable pageable = PageRequest.of(safePage, safeSize);
-
-        Page<Employee> employeePage = employeeRepo.searchEmployeesPaged(cleanQ, departmentId, cleanStatus, pageable);
+        Page<Employee> employeePage = employeeService.searchPaged(q, departmentId, status, page, size);
 
         model.addAttribute("activePage", "employees");
         model.addAttribute("employeePage", employeePage);
         model.addAttribute("employees", employeePage.getContent());
-        model.addAttribute("departments", deptRepo.findAll());
+        model.addAttribute("departments", departmentService.findAll());
         model.addAttribute("employee", new Employee());
-        model.addAttribute("q", cleanQ);
+        model.addAttribute("q", (q == null || q.isBlank()) ? null : q.trim());
         model.addAttribute("selectedDepartmentId", departmentId);
-        model.addAttribute("selectedStatus", cleanStatus);
+        model.addAttribute("selectedStatus", (status == null || status.isBlank()) ? null : status.trim());
         return "employees";
     }
 
@@ -66,9 +58,7 @@ public class EmployeeController {
     public ResponseEntity<byte[]> exportEmployeesCsv(@RequestParam(required = false) String q,
             @RequestParam(required = false) Long departmentId,
             @RequestParam(required = false) String status) {
-        String cleanQ = (q == null || q.isBlank()) ? null : q.trim();
-        String cleanStatus = (status == null || status.isBlank()) ? null : status.trim();
-        List<Employee> employees = employeeRepo.searchEmployees(cleanQ, departmentId, cleanStatus);
+        List<Employee> employees = employeeService.searchAll(q, departmentId, status);
 
         StringBuilder csv = new StringBuilder();
         csv.append("Employee Code,First Name,Last Name,Email,Phone,Department,Job Title,Salary,Status,Hire Date\n");
@@ -86,11 +76,37 @@ public class EmployeeController {
                     .append('\n');
         }
 
-        byte[] bytes = csv.toString().getBytes(StandardCharsets.UTF_8);
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"employees.csv\"")
                 .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
-                .body(bytes);
+                .body(csv.toString().getBytes(StandardCharsets.UTF_8));
+    }
+
+    @PostMapping("/employees")
+    public String saveEmployee(@ModelAttribute Employee employee,
+            @RequestParam Long departmentId,
+            RedirectAttributes redirectAttrs) {
+        employeeService.create(employee, departmentId);
+        redirectAttrs.addFlashAttribute("successMessage", "Employee added successfully.");
+        return "redirect:/employees";
+    }
+
+    @PostMapping("/employees/update/{id}")
+    public String updateEmployee(@PathVariable Long id,
+            @ModelAttribute Employee formEmp,
+            @RequestParam Long departmentId,
+            RedirectAttributes redirectAttrs) {
+        employeeService.update(id, formEmp, departmentId);
+        redirectAttrs.addFlashAttribute("successMessage", "Employee updated successfully.");
+        return "redirect:/employees";
+    }
+
+    @PostMapping("/employees/delete/{id}")
+    public String deleteEmployee(@PathVariable Long id,
+            RedirectAttributes redirectAttrs) {
+        employeeService.delete(id);
+        redirectAttrs.addFlashAttribute("successMessage", "Employee deleted successfully.");
+        return "redirect:/employees";
     }
 
     private String csvEscape(String value) {
@@ -101,43 +117,5 @@ public class EmployeeController {
             return "\"" + escaped + "\"";
         }
         return escaped;
-    }
-
-    @PostMapping("/employees")
-    public String saveEmployee(@ModelAttribute Employee employee,
-            @RequestParam Long departmentId,
-            RedirectAttributes redirectAttrs) {
-        employee.setDepartment(deptRepo.findById(departmentId).orElseThrow());
-        employeeRepo.save(employee);
-        redirectAttrs.addFlashAttribute("successMessage", "Employee added successfully.");
-        return "redirect:/employees";
-    }
-
-    @PostMapping("/employees/update/{id}")
-    public String updateEmployee(@PathVariable Long id,
-            @ModelAttribute Employee formEmp,
-            @RequestParam Long departmentId,
-            RedirectAttributes redirectAttrs) {
-        Employee existing = employeeRepo.findById(id).orElseThrow();
-        existing.setEmpCode(formEmp.getEmpCode());
-        existing.setFirstName(formEmp.getFirstName());
-        existing.setLastName(formEmp.getLastName());
-        existing.setEmail(formEmp.getEmail());
-        existing.setPhone(formEmp.getPhone());
-        existing.setJobTitle(formEmp.getJobTitle());
-        existing.setSalary(formEmp.getSalary());
-        existing.setStatus(formEmp.getStatus());
-        existing.setDepartment(deptRepo.findById(departmentId).orElseThrow());
-        employeeRepo.save(existing);
-        redirectAttrs.addFlashAttribute("successMessage", "Employee updated successfully.");
-        return "redirect:/employees";
-    }
-
-    @PostMapping("/employees/delete/{id}")
-    public String deleteEmployee(@PathVariable Long id,
-            RedirectAttributes redirectAttrs) {
-        employeeRepo.deleteById(id);
-        redirectAttrs.addFlashAttribute("successMessage", "Employee deleted successfully.");
-        return "redirect:/employees";
     }
 }
