@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <body>
+    <aside
+      th:fragment="sidebar(activePage)"
+      class="app-sidebar bg-body-secondary shadow"
+      data-bs-theme="dark"
+    >
+      <div class="sidebar-brand">
+        <a th:href="@{/}" class="brand-link">
+          <i class="bi bi-people-fill me-2"></i>
+          <span class="brand-text fw-light">EMS Admin</span>
+        </a>
+      </div>
+      <div class="sidebar-wrapper">
+        <nav class="mt-2">
+          <ul class="nav sidebar-menu flex-column" role="menu">
+            <li class="nav-item">
+              <a
+                th:href="@{/}"
+                class="nav-link"
+                th:classappend="${activePage == 'dashboard'} ? 'active' : ''"
+              >
+                <i class="nav-icon bi bi-speedometer"></i>
+                <p>Dashboard</p>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a
+                th:href="@{/employees}"
+                class="nav-link"
+                th:classappend="${activePage == 'employees'} ? 'active' : ''"
+              >
+                <i class="nav-icon bi bi-person-badge"></i>
+                <p>Employees</p>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a
+                th:href="@{/departments}"
+                class="nav-link"
+                th:classappend="${activePage == 'departments'} ? 'active' : ''"
+              >
+                <i class="nav-icon bi bi-building"></i>
+                <p>Departments</p>
+              </a>
+            </li>
+          </ul>
+        </nav>
+      </div>
+    </aside>
+  </body>
+</html>

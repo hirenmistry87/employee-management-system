@@ -1,213 +1,149 @@
 <!doctype html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>EMS AdminLTE | Departments</title>
-    <link
-      rel="stylesheet"
-      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
-    />
-    <link
-      rel="stylesheet"
-      href="https://cdn.jsdelivr.net/npm/admin-lte@4.0.0-beta3/dist/css/adminlte.min.css"
-    />
-  </head>
-  <body class="layout-fixed sidebar-expand-lg bg-body-tertiary">
-    <div class="app-wrapper">
-      <nav class="app-header navbar navbar-expand bg-body">
-        <div class="container-fluid">
-          <ul class="navbar-nav">
-            <li class="nav-item">
-              <a class="nav-link" data-lte-toggle="sidebar" href="#"
-                ><i class="bi bi-list"></i
-              ></a>
-            </li>
-          </ul>
-          <span class="navbar-text fw-semibold">Department Management</span>
-        </div>
-      </nav>
-
-      <aside class="app-sidebar bg-body-secondary shadow" data-bs-theme="dark">
-        <div class="sidebar-brand">
-          <a th:href="@{/}" class="brand-link">
-            <i class="bi bi-people-fill me-2"></i
-            ><span class="brand-text fw-light">EMS Admin</span>
+<html
+  lang="en"
+  xmlns:th="http://www.thymeleaf.org"
+  th:replace="~{master :: layout('Departments', 'departments', ~{::section}, ~{::script})}"
+>
+  <section>
+    <div class="app-content-header">
+      <div
+        class="container-fluid d-flex flex-wrap justify-content-between align-items-center gap-2"
+      >
+        <h3 class="mb-0">Departments</h3>
+        <div class="d-flex gap-2">
+          <a th:href="@{/departments/export(q=${q})}" class="btn btn-success">
+            <i class="bi bi-file-earmark-spreadsheet"></i> Export CSV
           </a>
-        </div>
-        <div class="sidebar-wrapper">
-          <nav class="mt-2">
-            <ul class="nav sidebar-menu flex-column" role="menu">
-              <li class="nav-item">
-                <a th:href="@{/}" class="nav-link"
-                  ><i class="nav-icon bi bi-speedometer"></i>
-                  <p>Dashboard</p></a
-                >
-              </li>
-              <li class="nav-item">
-                <a th:href="@{/employees}" class="nav-link"
-                  ><i class="nav-icon bi bi-person-badge"></i>
-                  <p>Employees</p></a
-                >
-              </li>
-              <li class="nav-item">
-                <a th:href="@{/departments}" class="nav-link active"
-                  ><i class="nav-icon bi bi-building"></i>
-                  <p>Departments</p></a
-                >
-              </li>
-            </ul>
-          </nav>
-        </div>
-      </aside>
-
-      <main class="app-main">
-        <div class="app-content-header">
-          <div
-            class="container-fluid d-flex flex-wrap justify-content-between align-items-center gap-2"
+          <button
+            class="btn btn-primary"
+            data-bs-toggle="modal"
+            data-bs-target="#addDeptModal"
           >
-            <h3 class="mb-0">Departments</h3>
-            <div class="d-flex gap-2">
-              <a
-                th:href="@{/departments/export(q=${q})}"
-                class="btn btn-success"
-              >
-                <i class="bi bi-file-earmark-spreadsheet"></i> Export CSV
-              </a>
-              <button
-                class="btn btn-primary"
-                data-bs-toggle="modal"
-                data-bs-target="#addDeptModal"
-              >
-                <i class="bi bi-plus-lg"></i> Add Department
-              </button>
-            </div>
+            <i class="bi bi-plus-lg"></i> Add Department
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="app-content">
+      <div class="container-fluid">
+        <div
+          th:if="${successMessage}"
+          class="alert alert-success alert-dismissible fade show"
+          role="alert"
+        >
+          <span th:text="${successMessage}"></span>
+          <button
+            type="button"
+            class="btn-close"
+            data-bs-dismiss="alert"
+          ></button>
+        </div>
+        <div
+          th:if="${errorMessage}"
+          class="alert alert-danger alert-dismissible fade show"
+          role="alert"
+        >
+          <span th:text="${errorMessage}"></span>
+          <button
+            type="button"
+            class="btn-close"
+            data-bs-dismiss="alert"
+          ></button>
+        </div>
+
+        <!-- Search & Filter Bar -->
+        <div class="card mb-3">
+          <div class="card-body">
+            <form
+              th:action="@{/departments}"
+              method="get"
+              class="row g-2 align-items-end"
+            >
+              <div class="col-md-8">
+                <label class="form-label mb-1">Search</label>
+                <input
+                  type="text"
+                  name="q"
+                  th:value="${q}"
+                  class="form-control"
+                  placeholder="Department code or name..."
+                />
+              </div>
+              <div class="col-md-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary w-100">
+                  <i class="bi bi-search"></i> Filter
+                </button>
+                <a
+                  th:href="@{/departments}"
+                  class="btn btn-outline-secondary"
+                  title="Reset Filter"
+                >
+                  <i class="bi bi-arrow-counterclockwise"></i>
+                </a>
+              </div>
+            </form>
           </div>
         </div>
-        <div class="app-content">
-          <div class="container-fluid">
-            <div
-              th:if="${successMessage}"
-              class="alert alert-success alert-dismissible fade show"
-              role="alert"
-            >
-              <span th:text="${successMessage}"></span>
-              <button
-                type="button"
-                class="btn-close"
-                data-bs-dismiss="alert"
-              ></button>
-            </div>
-            <div
-              th:if="${errorMessage}"
-              class="alert alert-danger alert-dismissible fade show"
-              role="alert"
-            >
-              <span th:text="${errorMessage}"></span>
-              <button
-                type="button"
-                class="btn-close"
-                data-bs-dismiss="alert"
-              ></button>
-            </div>
 
-            <!-- Search & Filter Bar -->
-            <div class="card mb-3">
-              <div class="card-body">
-                <form
-                  th:action="@{/departments}"
-                  method="get"
-                  class="row g-2 align-items-end"
-                >
-                  <div class="col-md-8">
-                    <label class="form-label mb-1">Search</label>
-                    <input
-                      type="text"
-                      name="q"
-                      th:value="${q}"
-                      class="form-control"
-                      placeholder="Department code or name..."
-                    />
-                  </div>
-                  <div class="col-md-4 d-flex gap-2">
-                    <button type="submit" class="btn btn-primary w-100">
-                      <i class="bi bi-search"></i> Filter
-                    </button>
-                    <a
-                      th:href="@{/departments}"
-                      class="btn btn-outline-secondary"
-                      title="Reset Filter"
+        <!-- Departments Table -->
+        <div class="card">
+          <div class="card-body table-responsive p-0">
+            <table class="table table-striped table-hover align-middle mb-0">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Code</th>
+                  <th>Department Name</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr th:if="${#lists.isEmpty(departments)}">
+                  <td colspan="4" class="text-center text-muted py-4">
+                    No departments match your search.
+                  </td>
+                </tr>
+                <tr th:each="dept : ${departments}">
+                  <td th:text="${dept.id}"></td>
+                  <td>
+                    <span
+                      class="badge text-bg-secondary"
+                      th:text="${dept.code}"
+                    ></span>
+                  </td>
+                  <td th:text="${dept.name}"></td>
+                  <td class="text-nowrap">
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-warning me-1"
+                      data-bs-toggle="modal"
+                      data-bs-target="#editDeptModal"
+                      th:data-id="${dept.id}"
+                      th:data-name="${dept.name}"
+                      th:data-code="${dept.code}"
                     >
-                      <i class="bi bi-arrow-counterclockwise"></i>
-                    </a>
-                  </div>
-                </form>
-              </div>
-            </div>
-
-            <!-- Departments Table -->
-            <div class="card">
-              <div class="card-body table-responsive p-0">
-                <table
-                  class="table table-striped table-hover align-middle mb-0"
-                >
-                  <thead>
-                    <tr>
-                      <th>ID</th>
-                      <th>Code</th>
-                      <th>Department Name</th>
-                      <th>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr th:if="${#lists.isEmpty(departments)}">
-                      <td colspan="4" class="text-center text-muted py-4">
-                        No departments match your search.
-                      </td>
-                    </tr>
-                    <tr th:each="dept : ${departments}">
-                      <td th:text="${dept.id}"></td>
-                      <td>
-                        <span
-                          class="badge text-bg-secondary"
-                          th:text="${dept.code}"
-                        ></span>
-                      </td>
-                      <td th:text="${dept.name}"></td>
-                      <td class="text-nowrap">
-                        <button
-                          type="button"
-                          class="btn btn-sm btn-warning me-1"
-                          data-bs-toggle="modal"
-                          data-bs-target="#editDeptModal"
-                          th:data-id="${dept.id}"
-                          th:data-name="${dept.name}"
-                          th:data-code="${dept.code}"
-                        >
-                          <i class="bi bi-pencil"></i>
-                        </button>
-                        <form
-                          th:action="@{/departments/delete/{id}(id=${dept.id})}"
-                          method="post"
-                          class="d-inline"
-                        >
-                          <button
-                            type="submit"
-                            class="btn btn-sm btn-danger"
-                            onclick="return confirm('Delete this department?');"
-                          >
-                            <i class="bi bi-trash"></i>
-                          </button>
-                        </form>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
+                      <i class="bi bi-pencil"></i>
+                    </button>
+                    <form
+                      th:action="@{/departments/delete/{id}(id=${dept.id})}"
+                      method="post"
+                      class="d-inline"
+                    >
+                      <button
+                        type="submit"
+                        class="btn btn-sm btn-danger"
+                        onclick="return confirm('Delete this department?');"
+                      >
+                        <i class="bi bi-trash"></i>
+                      </button>
+                    </form>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
-      </main>
+      </div>
     </div>
 
     <!-- Add Department Modal -->
@@ -305,11 +241,10 @@
         </form>
       </div>
     </div>
-
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/admin-lte@4.0.0-beta3/dist/js/adminlte.min.js"></script>
-    <script>
-      const editDeptModal = document.getElementById("editDeptModal");
+  </section>
+  <script>
+    const editDeptModal = document.getElementById("editDeptModal");
+    if (editDeptModal) {
       editDeptModal.addEventListener("show.bs.modal", (event) => {
         const btn = event.relatedTarget;
         document.getElementById("editDeptForm").action =
@@ -317,6 +252,6 @@
         document.getElementById("editDeptCode").value = btn.dataset.code || "";
         document.getElementById("editDeptName").value = btn.dataset.name || "";
       });
-    </script>
-  </body>
+    }
+  </script>
 </html>

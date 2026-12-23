@@ -1,0 +1,43 @@
+<!doctype html>
+<html
+  lang="en"
+  xmlns:th="http://www.thymeleaf.org"
+  th:fragment="layout(pageTitle, activePage, content, scripts)"
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title th:text="'EMS AdminLTE | ' + ${pageTitle}">EMS AdminLTE</title>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/admin-lte@4.0.0-beta3/dist/css/adminlte.min.css"
+    />
+  </head>
+  <body class="layout-fixed sidebar-expand-lg bg-body-tertiary">
+    <div class="app-wrapper">
+      <!-- Header -->
+      <div th:replace="~{fragments/header :: header(${pageTitle})}"></div>
+
+      <!-- Sidebar -->
+      <div th:replace="~{fragments/sidebar :: sidebar(${activePage})}"></div>
+
+      <!-- Main Page Content -->
+      <main class="app-main">
+        <th:block th:replace="${content}"></th:block>
+      </main>
+
+      <!-- Footer -->
+      <div th:replace="~{fragments/footer :: footer}"></div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/admin-lte@4.0.0-beta3/dist/js/adminlte.min.js"></script>
+
+    <!-- Page-specific scripts (modals, etc.) -->
+    <th:block th:if="${scripts != null}" th:replace="${scripts}"></th:block>
+  </body>
+</html>
