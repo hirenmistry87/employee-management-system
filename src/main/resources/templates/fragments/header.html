@@ -1,5 +1,9 @@
 <!doctype html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html
+  lang="en"
+  xmlns:th="http://www.thymeleaf.org"
+  xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+>
   <body>
     <nav
       th:fragment="header(pageTitle)"
@@ -22,9 +26,20 @@
           </li>
         </ul>
         <ul class="navbar-nav ms-auto align-items-center">
-          <li class="nav-item me-3">
-            <span class="navbar-text fw-semibold" th:text="${pageTitle}"
-              >EMS Admin</span
+          <li class="nav-item me-3" sec:authorize="isAuthenticated()">
+            <span class="navbar-text fw-semibold me-2" sec:authentication="name"
+              >user</span
+            >
+            <span class="badge text-bg-primary" sec:authorize="hasRole('ADMIN')"
+              >ADMIN</span
+            >
+            <span class="badge text-bg-info" sec:authorize="hasRole('HR')"
+              >HR</span
+            >
+            <span
+              class="badge text-bg-secondary"
+              sec:authorize="hasRole('VIEWER')"
+              >VIEWER</span
             >
           </li>
           <li class="nav-item">

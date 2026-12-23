@@ -21,11 +21,6 @@ public class EmployeeController {
     private final EmployeeRepository employeeRepo;
     private final DepartmentRepository deptRepo;
 
-    @GetMapping("/login")
-    public String login() {
-        return "login";
-    }
-
     @GetMapping("/")
     public String dashboard(Model model) {
         model.addAttribute("activePage", "dashboard");

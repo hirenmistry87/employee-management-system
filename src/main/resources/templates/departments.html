@@ -2,6 +2,7 @@
 <html
   lang="en"
   xmlns:th="http://www.thymeleaf.org"
+  xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
   th:replace="~{master :: layout('Departments', 'departments', ~{::section}, ~{::script})}"
 >
   <section>
@@ -15,6 +16,7 @@
             <i class="bi bi-file-earmark-spreadsheet"></i> Export CSV
           </a>
           <button
+            sec:authorize="hasAnyRole('ADMIN', 'HR')"
             class="btn btn-primary"
             data-bs-toggle="modal"
             data-bs-target="#addDeptModal"
@@ -94,7 +96,7 @@
                   <th>ID</th>
                   <th>Code</th>
                   <th>Department Name</th>
-                  <th>Actions</th>
+                  <th sec:authorize="hasAnyRole('ADMIN', 'HR')">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -112,7 +114,10 @@
                     ></span>
                   </td>
                   <td th:text="${dept.name}"></td>
-                  <td class="text-nowrap">
+                  <td
+                    class="text-nowrap"
+                    sec:authorize="hasAnyRole('ADMIN', 'HR')"
+                  >
                     <button
                       type="button"
                       class="btn btn-sm btn-warning me-1"
@@ -147,7 +152,12 @@
     </div>
 
     <!-- Add Department Modal -->
-    <div class="modal fade" id="addDeptModal" tabindex="-1">
+    <div
+      sec:authorize="hasAnyRole('ADMIN', 'HR')"
+      class="modal fade"
+      id="addDeptModal"
+      tabindex="-1"
+    >
       <div class="modal-dialog">
         <form th:action="@{/departments}" method="post" class="modal-content">
           <div class="modal-header">
@@ -195,7 +205,12 @@
     </div>
 
     <!-- Edit Department Modal -->
-    <div class="modal fade" id="editDeptModal" tabindex="-1">
+    <div
+      sec:authorize="hasAnyRole('ADMIN', 'HR')"
+      class="modal fade"
+      id="editDeptModal"
+      tabindex="-1"
+    >
       <div class="modal-dialog">
         <form id="editDeptForm" method="post" class="modal-content">
           <div class="modal-header">

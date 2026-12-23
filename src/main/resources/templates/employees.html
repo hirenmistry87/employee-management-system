@@ -2,6 +2,7 @@
 <html
   lang="en"
   xmlns:th="http://www.thymeleaf.org"
+  xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
   th:replace="~{master :: layout('Employees', 'employees', ~{::section}, ~{::script})}"
 >
   <section>
@@ -18,6 +19,7 @@
             <i class="bi bi-file-earmark-spreadsheet"></i> Export CSV
           </a>
           <button
+            sec:authorize="hasAnyRole('ADMIN', 'HR')"
             class="btn btn-primary"
             data-bs-toggle="modal"
             data-bs-target="#addEmployeeModal"
@@ -125,7 +127,7 @@
                   <th>Title</th>
                   <th>Salary</th>
                   <th>Status</th>
-                  <th>Actions</th>
+                  <th sec:authorize="hasAnyRole('ADMIN', 'HR')">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -148,7 +150,10 @@
                       th:text="${emp.status}"
                     ></span>
                   </td>
-                  <td class="text-nowrap">
+                  <td
+                    class="text-nowrap"
+                    sec:authorize="hasAnyRole('ADMIN', 'HR')"
+                  >
                     <button
                       type="button"
                       class="btn btn-sm btn-warning me-1"
@@ -190,7 +195,12 @@
     </div>
 
     <!-- Add Employee Modal -->
-    <div class="modal fade" id="addEmployeeModal" tabindex="-1">
+    <div
+      sec:authorize="hasAnyRole('ADMIN', 'HR')"
+      class="modal fade"
+      id="addEmployeeModal"
+      tabindex="-1"
+    >
       <div class="modal-dialog modal-lg">
         <form th:action="@{/employees}" method="post" class="modal-content">
           <div class="modal-header">
@@ -275,7 +285,12 @@
     </div>
 
     <!-- Edit Employee Modal -->
-    <div class="modal fade" id="editEmployeeModal" tabindex="-1">
+    <div
+      sec:authorize="hasAnyRole('ADMIN', 'HR')"
+      class="modal fade"
+      id="editEmployeeModal"
+      tabindex="-1"
+    >
       <div class="modal-dialog modal-lg">
         <form id="editEmployeeForm" method="post" class="modal-content">
           <div class="modal-header">

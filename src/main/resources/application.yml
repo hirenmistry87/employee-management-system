@@ -1,6 +1,5 @@
 server:
   port: ${SERVER_PORT:8080}
-
 spring:
   datasource:
     url: jdbc:oracle:thin:@//${DB_HOST:localhost}:${DB_PORT:1521}/${DB_NAME:FREEPDB1}
@@ -12,3 +11,8 @@ spring:
       ddl-auto: update
     open-in-view: false
     show-sql: true
+  web:
+    error:
+      whitelabel:
+        enabled: false
+      include-stacktrace: never
