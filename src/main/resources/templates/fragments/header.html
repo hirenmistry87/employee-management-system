@@ -25,7 +25,22 @@
             <a th:href="@{/}" class="nav-link">Home</a>
           </li>
         </ul>
+
         <ul class="navbar-nav ms-auto align-items-center">
+          <li class="nav-item d-flex align-items-center me-2 border-end pe-2">
+            <a
+              th:href="@{/swagger-ui.html}"
+              target="_blank"
+              class="nav-link small py-1 px-2"
+              >Swagger UI</a
+            >
+            <a
+              th:href="@{/v3/api-docs}"
+              target="_blank"
+              class="nav-link small py-1 px-2"
+              >API Docs</a
+            >
+          </li>
           <li class="nav-item me-3" sec:authorize="isAuthenticated()">
             <span class="navbar-text fw-semibold me-2" sec:authentication="name"
               >user</span
